@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulasi Fisika - Momentum Lab Pro</title>
+
+<!-- PENEMPATAN SCRIPT CHART.JS YANG BENAR (DI DALAM HEAD) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  body {
+    display: flex; flex-direction: column; align-items: center;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f0f2f5; margin: 0; padding: 20px; color: #333;
+  }
+  
+  /* HEADER */
+  header {
+    text-align: center; margin-bottom: 20px; background: white; padding: 20px;
+    border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); width: 100%; max-width: 800px;
+    border-bottom: 4px solid #2980b9;
+  }
+  h1 { margin: 0; font-size: 24px; font-weight: 800; color: #2c3e50; text-transform: uppercase; }
+  h2 { margin: 5px 0; font-size: 16px; font-weight: 700; color: #34495e; }
+  h3 { margin: 2px 0 0; font-size: 13px; font-weight: 400; color: #7f8c8d; }
+
+  /* CONTAINER & PANEL */
+  .container { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .panel { width: 340px; padding: 20px; background: white; box-shadow: 0 4px 10px rgba(0,0,0,0.08); border-radius: 12px; }
+
+  /* WRAPPER KANAN (CANVAS + TEORI) */
+  .simulation-wrapper { display: flex; flex-direction: column; gap: 15px; width: 600px; }
+
+  /* CONTROLS */
+  .control-group { margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+  label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px; color: #444; }
+  select, input[type="number"] {
+    width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; 
+    font-size: 14px; background: #fff; box-sizing: border-box;
+  }
+  
+  /* LAB OPTIONS */
+  .lab-options {
+    background: #e8f6f3; border: 1px solid #d1f2eb; padding: 10px; border-radius: 6px; margin-top: 10px;
+  }
+  .checkbox-row { display: flex; align-items: center; margin-bottom: 5px; font-size: 13px; font-weight: 600; }
+  .checkbox-row input { width: auto; margin-right: 8px; cursor: pointer; }
+
+  /* BUTTONS */
+  .btn-container { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  button {
+    width: 100%; padding: 10px; font-size: 14px; cursor: pointer; border-radius: 6px; border: none; font-weight: 600; color: white; transition: 0.2s;
+  }
+  .btn-blue { background-color: #2980b9; } .btn-blue:hover { background-color: #21618c; }
+  .btn-red { background-color: #e74c3c; } .btn-red:hover { background-color: #c0392b; }
+  .btn-reset { background-color: #34495e; } .btn-reset:hover { background-color: #2c3e50; }
+  .btn-green { background-color: #27ae60; margin-top: 10px; } .btn-green:hover { background-color: #2ecc71; }
+
+  /* CANVAS */
+  canvas { background: white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); border-radius: 8px; border: 1px solid #ccc; width: 100%; }
+  
+  /* PANEL TEORI BARU */
+  .theory-panel {
+    background: #fff; padding: 15px; border-radius: 8px;
+    border-left: 5px solid #2980b9; font-size: 13px; line-height: 1.5;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  }
+  .theory-title { font-weight: 800; color: #2980b9; margin-bottom: 5px; text-transform: uppercase; }
+
+  /* UTILS */
+  .hidden { display: none; }
+  .desc-text { font-size: 11px; color: #666; font-style: italic; margin-top: 5px; line-height: 1.4; }
+  
+  /* MANUAL INPUT STYLING */
+  .manual-wrapper { display: flex; gap: 10px; margin-bottom: 5px; }
+  .manual-col { flex: 1; padding: 10px; border-radius: 6px; background: #f9f9f9; }
+  .manual-col.blue { border-top: 3px solid #2980b9; }
+  .manual-col.red { border-top: 3px solid #c0392b; }
+  .inp-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; font-weight: 600; }
+  .inp-row input { width: 50px; padding: 4px; font-size: 12px; text-align: center; }
+
+  /* INFO BOX */
+  .info {
+    margin-top: 15px; font-size: 12px; background: #f8f9fa; padding: 12px;
+    border-radius: 6px; border-left: 4px solid #2980b9;
+  }
+  .data-line { display: flex; justify-content: space-between; margin-bottom: 4px; border-bottom: 1px dashed #ddd;}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>SIMULASI FISIKA</h1>
+  <h2>Tumbukan Elastis 1 Dimensi dan 2 Dimensi</h2>
+  <h3>By: 10224072 Hasnah R. Kallam</h3>
+</header>
+
+<div class="container">
+  <div class="panel">
+    <div class="control-group">
+      <label>1. Pilih Model Simulasi:</label>
+      <select id="modelSelect" onchange="updateUI()">
+        <option value="">-- Pilih Model --</option>
+        <option value="1">Model 1: Tumbukan 1D </option>
+        <option value="2">Model 2: Tumbukan 2D </option>
+        <option value="3">Model 3: Laboratorium 1 </option>
+        <option value="4">Model 4: Laboratorium 2 </option>
+      </select>
+    </div>
+
+    <div id="presetSection" class="control-group hidden">
+      <label>2. Pilih Skenario:</label>
+      <select id="presetSelect" onchange="loadSimulation()"></select>
+      <div class="desc-text" id="presetDesc"></div>
+    </div>
+
+    <div id="manualSection" class="control-group hidden">
+      <label>2. Atur Parameter (Real-time Preview):</label>
+      <div class="manual-wrapper">
+        <div class="manual-col blue">
+          <div class="inp-row">Massa: <input type="number" id="m1" value="3" oninput="drawPreview()"></div>
+          <div class="inp-row">Speed: <input type="number" id="v1" value="8" oninput="drawPreview()"></div>
+          <div class="inp-row">Angle: <input type="number" id="a1" value="0" oninput="drawPreview()"></div>
+        </div>
+        <div class="manual-col red">
+          <div class="inp-row">Massa: <input type="number" id="m2" value="3" oninput="drawPreview()"></div>
+          <div class="inp-row">Speed: <input type="number" id="v2" value="0" oninput="drawPreview()"></div>
+          <div class="inp-row">Angle: <input type="number" id="a2" value="0" oninput="drawPreview()"></div>
+        </div>
+      </div>
+      
+      <!-- Input Offset Y krusial untuk membuat Tumbukan Miring (Oblique) -->
+      <div class="inp-row" style="background:#fff; padding:8px; border-radius:6px; border:1px solid #ddd;">
+        Offset Tumbukan (dy): <input type="number" id="dy" value="12" oninput="drawPreview()" style="width: 60px;">
+      </div>
+      
+      <div class="lab-options">
+        <div id="calibrationSection" class="control-group" style="border:none; padding-bottom:5px; margin-bottom:5px;">
+          <label style="color:#16a085;">3. Kalibrasi Teori & Gesekan:</label>
+          <div class="inp-row"> Koef. Lenting (e): <input type="number" id="restitution" value="0.95" step="0.01" min="0" max="1"></div>
+          <div class="inp-row"> FPS Simulasi: <input type="number" id="targetFPS" value="60"></div>
+          <div class="inp-row" id="frictionSection"> Gesek Meja (μ): <input type="number" id="mu" value="0.05" step="0.01" min="0" max="0.5"></div>
+        </div>
+
+        <label style="margin-bottom:5px; margin-top:10px; color:#16a085;">Fitur Visual:</label>
+        <div class="checkbox-row"><input type="checkbox" id="checkWalls"> Dinding Pantul (Biliar Mode)</div>
+        <div class="checkbox-row"><input type="checkbox" id="checkTrails" checked> Visualisasi Jejak</div>
+        <div class="checkbox-row"><input type="checkbox" id="checkVectors" checked> Vektor Dinamis</div>
+      </div>
+    </div>
+
+    <div class="btn-container">
+      <button class="btn-blue" onclick="loadSimulation()">1. Muat Model (Read)</button>
+      <button class="btn-blue" onclick="startSimulation()">2. Mulai (Start)</button>
+      <button class="btn-red" onclick="stopSimulation()">Stop (Pause)</button>
+      <button class="btn-reset" onclick="resetSimulation()">Reset / Clear</button>
+      
+      <!-- Tombol Export Diletakkan Paling Bawah Agar Mudah Terlihat -->
+      <button class="btn-green" onclick="downloadCSV()">⬇️ Download Teori (CSV)</button>
+    </div>
+
+    <div class="info" id="infoBox">
+      <b>Status:</b> Siap.
+    </div>
+  </div>
+
+  <div class="simulation-wrapper">
+    <canvas id="canvas" width="600" height="400"></canvas>
+    
+    <!-- KANVAS GRAFIK -->
+    <div style="background: white; padding: 15px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+      <b style="font-size: 13px; color: #2980b9;">GRAFIK KECEPATAN SUDUT (ω) TERHADAP WAKTU (t)</b>
+      <canvas id="omegaChart" width="600" height="200"></canvas>
+    </div>
+    
+    <!-- PANEL TEORI -->
+    <div id="theoryPanel" class="theory-panel hidden">
+      <div class="theory-title">KONSEP FISIKA:</div>
+      <div id="theoryContent"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/**
+ * MOMENTUM LAB PRO - Versi Integrasi Eksperimental
+ */
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const infoBox = document.getElementById("infoBox");
+const theoryPanel = document.getElementById("theoryPanel");
+const theoryContent = document.getElementById("theoryContent");
+
+// --- DATA PRESET ---
+const scenarios = {
+  "1": [ 
+    { text: "A. Massa Sama, Kecepatan Sama", m1:2, v1:4, m2:2, v2:4, dy:0, desc: "Tukar kecepatan sempurna." },
+    { text: "B. Menabrak Target Diam", m1:2, v1:6, m2:2, v2:0, dy:0, desc: "Transfer energi total ke bola diam." },
+    { text: "C. Massa & Keceptan Berbeda", m1:10, v1:2, m2:1, v2:8, dy:0, desc: "Resultan ditentukan Pusat Massa." }
+  ],
+  "2": [ 
+    { text: "A. Dominan Massa (m1 > m2)", m1: 4, v1: 5, m2: 2, v2: 0, dy: 10, desc: "m1 > m2. Efek Bulldozer." },
+    { text: "B. Dominan Kecepatan (m1 < m2)", m1: 2, v1: 10, m2: 4, v2: 0, dy: 2, desc: "m1 < m2. Pantulan Balik." },
+    { text: "C. Massa Sama (m1 = m2)", m1: 3, v1: 5, m2: 3, v2: 0, dy: 12, desc: "Massa sama. Aturan 90 Derajat." }
+  ]
+};
+
+// Global State
+let p1, p2;
+let running = false;
+let animationId;
+let collided = false;
+let frameCount = 0;
+let dataLog = [];
+
+// --- 1. UI SETUP ---
+function updateUI() {
+  const model = document.getElementById("modelSelect").value;
+  const pSec = document.getElementById("presetSection");
+  const mSec = document.getElementById("manualSection");
+  const fSec = document.getElementById("frictionSection"); 
+  const pSel = document.getElementById("presetSelect");
+
+  pSec.classList.add("hidden");
+  mSec.classList.add("hidden");
+  fSec.classList.add("hidden");
+  theoryPanel.classList.add("hidden"); 
+  pSel.innerHTML = "";
+  
+  resetSimulation();
+
+  if (model === "1" || model === "2") {
+    pSec.classList.remove("hidden");
+    scenarios[model].forEach((item, idx) => {
+      const opt = document.createElement("option");
+      opt.value = idx; opt.innerText = item.text; pSel.appendChild(opt);
+    });
+    loadSimulation();
+  } 
+  else if (model === "3" || model === "4") {
+    mSec.classList.remove("hidden");
+    if(model === "4") fSec.classList.remove("hidden"); 
+    drawPreview();
+  }
+}
+
+// --- 2. LOAD & INIT ---
+function loadSimulation() {
+  running = false; collided = false; cancelAnimationFrame(animationId);
+  const model = document.getElementById("modelSelect").value;
+  let d; 
+
+  if (model === "3" || model === "4") {
+    d = {
+      m1: parseFloat(document.getElementById("m1").value),
+      v1: parseFloat(document.getElementById("v1").value),
+      a1: parseFloat(document.getElementById("a1").value),
+      m2: parseFloat(document.getElementById("m2").value),
+      v2: parseFloat(document.getElementById("v2").value),
+      a2: parseFloat(document.getElementById("a2").value),
+      dy: parseFloat(document.getElementById("dy").value) || 0 // PENTING: Mengambil nilai Offset Y
+    };
+    infoBox.innerHTML = "<b>Mode Lab:</b><br>Klik Start untuk memulai eksperimen.";
+    theoryContent.innerHTML = `Mode Eksperimen: Siap melakukan perekaman data.`;
+    theoryPanel.classList.remove("hidden"); 
+  } else {
+    const idx = document.getElementById("presetSelect").value;
+    const item = scenarios[model][idx];
+    d = { m1: item.m1, v1: item.v1, a1: 0, m2: item.m2, v2: Math.abs(item.v2 || 0), a2: (model==="1"?180:0), dy: item.dy || 0, desc: item.desc };
+    document.getElementById("presetDesc").innerHTML = d.desc || "";
+    infoBox.innerHTML = `<b>Skenario Dimuat:</b><br>${d.desc || "Siap."}`;
+  }
+
+  const rad1 = (d.a1 || 0) * Math.PI / 180;
+  const rad2 = (d.a2 || 0) * Math.PI / 180;
+
+  let y1 = 200, y2 = 200;
+  if (d.dy !== null && d.dy !== undefined) { y1 = 200 - d.dy; y2 = 200 + d.dy; }
+
+  // Init Particles
+  p1 = { 
+    m: d.m1, r: 12 + d.m1*1.5, x: 100, y: y1, 
+    vx: d.v1*Math.cos(rad1), vy: d.v1*Math.sin(rad1), 
+    color: "#2980b9", trail: [], theta: 0, omega: 0, I: 0.4 * d.m1 * Math.pow(12 + d.m1*1.5, 2)
+  };
+  p2 = { 
+    m: d.m2, r: 12 + d.m2*1.5, x: 500, y: y2, 
+    vx: d.v2*Math.cos(rad2), vy: d.v2*Math.sin(rad2), 
+    color: "#c0392b", trail: [], theta: 0, omega: 0, I: 0.4 * d.m2 * Math.pow(12 + d.m2*1.5, 2)
+  };
+
+  draw();
+} 
+
+// --- 3. PREVIEW SYSTEM ---
+function drawPreview() {
+  if(running) return;
+  const m1 = parseFloat(document.getElementById("m1").value) || 1;
+  const v1 = parseFloat(document.getElementById("v1").value) || 0;
+  const a1 = (parseFloat(document.getElementById("a1").value) || 0) * Math.PI/180;
+  const m2 = parseFloat(document.getElementById("m2").value) || 1;
+  const v2 = parseFloat(document.getElementById("v2").value) || 0;
+  const a2 = (parseFloat(document.getElementById("a2").value) || 0) * Math.PI/180;
+  const dy = parseFloat(document.getElementById("dy").value) || 0;
+
+  const dp1 = { x: 100, y: 200 - dy, r: 12+m1*1.5, color: "#2980b9", vx: Math.cos(a1)*v1, vy: Math.sin(a1)*v1, m: m1, theta: 0 };
+  const dp2 = { x: 500, y: 200 + dy, r: 12+m2*1.5, color: "#c0392b", vx: Math.cos(a2)*v2, vy: Math.sin(a2)*v2, m: m2, theta: 0 };
+
+  ctx.clearRect(0,0,canvas.width, canvas.height);
+  drawGrid();
+  drawBallStatic(dp1); drawBallStatic(dp2);
+  drawGhostVector(dp1); drawGhostVector(dp2); 
+  infoBox.innerHTML = "<b>Mode Preview:</b><br>Garis putus-putus = Prediksi arah.";
+}
+
+function drawGhostVector(p) {
+  if (p.vx === 0 && p.vy === 0) return;
+  const angle = Math.atan2(p.vy, p.vx);
+  ctx.beginPath(); ctx.setLineDash([5, 5]); 
+  ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + Math.cos(angle)*800, p.y + Math.sin(angle)*800);
+  ctx.strokeStyle = "rgba(0,0,0,0.2)"; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+}
+
+// --- 4. ENGINE FISIKA ---
+function startSimulation() { 
+  if (!p1 || !p2) loadSimulation(); 
+  if(!running) { running = true; loop(); } 
+}
+function stopSim() { 
+  running = false; 
+  cancelAnimationFrame(animationId); 
+  if (omegaChart) omegaChart.update(); 
+}
+
+function resetSimulation() { 
+  stopSim(); p1=null; p2=null; frameCount=0;
+  dataLog = []; 
+  if(typeof initChart === "function") initChart(); // Reset Grafik
+  ctx.clearRect(0,0,canvas.width, canvas.height); 
+  infoBox.innerHTML = "Status: Reset.";
+  theoryPanel.classList.add("hidden");
+  
+  const mod = document.getElementById("modelSelect").value;
+  if(mod === "3" || mod === "4") drawPreview();
+}
+
+function updatePhysics() {
+  updateBallPhysics(p1);
+  updateBallPhysics(p2);
+
+  const dx = p2.x - p1.x;
+  const dy = p2.y - p1.y;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist < (p1.r + p2.r)) {
+    if(!collided) {
+        resolveCollision(dx, dy, dist);
+        collided = true;
+    }
+  } else {
+      if(dist > (p1.r + p2.r) + 2) collided = false;
+  }
+}
+
+function updateBallPhysics(p) {
+  const currentModel = document.getElementById("modelSelect").value;
+
+  p.x += p.vx; 
+  p.y += p.vy;
+  p.theta += p.omega; 
+
+  if (currentModel === "4") {
+    const mu = parseFloat(document.getElementById("mu").value) || 0;
+    const g = 0.5; 
+    const frictionDecel = mu * g;
+    const speed = Math.hypot(p.vx, p.vy);
+
+    if (speed > 0.05) { 
+      p.vx -= (p.vx / speed) * frictionDecel;
+      p.vy -= (p.vy / speed) * frictionDecel;
+    } else {
+      p.vx = 0; p.vy = 0;
+    }
+
+    const pureRollingOmega = speed / p.r;
+    if (Math.abs(p.omega - pureRollingOmega) > 0.01) {
+       p.omega += (pureRollingOmega - p.omega) * 0.1;
+    } else {
+       p.omega = pureRollingOmega;
+    }
+  }
+
+  if ((currentModel === "3" || currentModel === "4") && document.getElementById("checkWalls").checked) {
+    if (p.x - p.r < 0) { p.x = p.r; p.vx *= -1; } 
+    else if (p.x + p.r > canvas.width) { p.x = canvas.width - p.r; p.vx *= -1; }
+    if (p.y - p.r < 0) { p.y = p.r; p.vy *= -1; } 
+    else if (p.y + p.r > canvas.height) { p.y = canvas.height - p.r; p.vy *= -1; }
+  }
+
+  if (frameCount % 3 === 0 && document.getElementById("checkTrails").checked) {
+    p.trail.push({x: p.x, y: p.y});
+    if(p.trail.length > 100) p.trail.shift();
+  }
+}
+
+function resolveCollision(dx, dy, dist) {
+  const nx = dx/dist; const ny = dy/dist;
+  const tx = -ny;     const ty = nx;
+
+  const v1n = nx*p1.vx + ny*p1.vy;
+  const v1t = tx*p1.vx + ty*p1.vy;
+  const v2n = nx*p2.vx + ny*p2.vy;
+  const v2t = tx*p2.vx + ty*p2.vy;
+
+  const e = parseFloat(document.getElementById("restitution").value) || 0.95;
+  const m1 = p1.m, m2 = p2.m;
+  
+  const v1nF = (m1*v1n + m2*v2n + m2*e*(v2n - v1n)) / (m1 + m2);
+  const v2nF = (m1*v1n + m2*v2n + m1*e*(v1n - v2n)) / (m1 + m2);
+
+  const v_rel_t = v1t - v2t + (p1.omega * p1.r) + (p2.omega * p2.r);
+  const j_t = -v_rel_t * 0.15; // Koefisien transfer rotasi antar bola
+
+  p1.vx = v1nF*nx + v1t*tx; p1.vy = v1nF*ny + v1t*ty;
+  p2.vx = v2nF*nx + v2t*tx; p2.vy = v2nF*ny + v2t*ty;
+  
+  p1.omega += (p1.r * j_t) / p1.I;
+  p2.omega += (p2.r * j_t) / p2.I;
+
+  const overlap = (p1.r + p2.r - dist) / 2;
+  p1.x -= overlap*nx; p1.y -= overlap*ny;
+  p2.x += overlap*nx; p2.y += overlap*ny;
+  
+  const state = calculateSystemState(); 
+  logCollision(state, state); 
+}
+
+function calculateSystemState() {
+  if (!p1 || !p2) return { P_Linear: 0, L_Angular: 0, E_Total: 0 };
+  const pTotalX = (p1.m * p1.vx) + (p2.m * p2.vx);
+  const pTotalY = (p1.m * p1.vy) + (p2.m * p2.vy);
+  const P_Linear = Math.hypot(pTotalX, pTotalY);
+  const L_Angular = (p1.I * p1.omega) + (p2.I * p2.omega);
+  const Ek_Trans = 0.5*p1.m*(p1.vx**2 + p1.vy**2) + 0.5*p2.m*(p2.vx**2 + p2.vy**2);
+  const Ek_Rot = 0.5*p1.I*(p1.omega**2) + 0.5*p2.I*(p2.omega**2);
+  return { P_Linear, L_Angular, E_Total: Ek_Trans + Ek_Rot };
+}
+
+function logCollision(pre, post) {
+  const model = document.getElementById("modelSelect").value;
+  if(model !== "3" && model !== "4") return;
+
+  document.getElementById("theoryContent").innerHTML = `
+    <div style="font-size:11px; margin-top:10px; padding-top:10px; border-top:2px solid #2980b9;">
+      <b style="color:#2980b9;">ANALISIS SISTEM SESUDAH BENTURAN</b><br>
+      <table style="width:100%; text-align:left; margin-top:5px; border-collapse: collapse;">
+        <tr style="background:#eee;"><th>Parameter</th><th>Nilai Sesaat</th></tr>
+        <tr><td>P Linear (kg.px/s)</td><td>${post.P_Linear.toFixed(2)}</td></tr>
+        <tr><td>L Angular (kg.px²/s)</td><td>${post.L_Angular.toFixed(2)}</td></tr>
+        <tr><td>Energi Total (J)</td><td>${post.E_Total.toFixed(2)}</td></tr>
+      </table>
+    </div>
+  `;
+  document.getElementById("theoryPanel").classList.remove("hidden");
+}
+
+// --- 5. RENDER SYSTEM ---
+function drawGrid() {
+  ctx.strokeStyle = "#f4f4f4"; ctx.beginPath();
+  for(let i=0; i<600; i+=50) { ctx.moveTo(i,0); ctx.lineTo(i,400); }
+  for(let i=0; i<400; i+=50) { ctx.moveTo(0,i); ctx.lineTo(600,i); }
+  ctx.stroke();
+}
+function drawBallStatic(p) { drawBallBody(p); drawLabel(p); }
+function drawBallDynamic(p) {
+  if(document.getElementById("checkTrails").checked) drawTrail(p);
+  drawBallBody(p);
+  if(document.getElementById("checkVectors").checked) drawDynamicVector(p);
+  drawLabel(p);
+}
+function drawBallBody(p) {
+  ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+  ctx.fillStyle = p.color; ctx.fill();
+  ctx.strokeStyle = "#333"; ctx.lineWidth = 2; ctx.stroke();
+
+  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.theta);
+  ctx.beginPath(); ctx.moveTo(-p.r, 0); ctx.lineTo(p.r, 0); ctx.moveTo(0, -p.r); ctx.lineTo(0, p.r);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.9)"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.restore();
+}
+function drawLabel(p) {
+  ctx.fillStyle = "white"; ctx.font = "10px Arial"; ctx.textAlign="center"; ctx.fillText(p.m+"kg", p.x, p.y+3);
+}
+function drawTrail(p) {
+  ctx.fillStyle = p.color;
+  for(let i=0; i<p.trail.length; i++) {
+    ctx.globalAlpha = (i / p.trail.length) * 0.5; 
+    ctx.beginPath(); ctx.arc(p.trail[i].x, p.trail[i].y, 2, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1.0;
+}
+function drawDynamicVector(p) {
+  ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + p.vx*10, p.y + p.vy*10);
+  ctx.strokeStyle = "#333"; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1;
+}
+
+function draw() {
+  ctx.clearRect(0,0,canvas.width, canvas.height);
+  drawGrid();
+  if(p1 && p2) { drawBallDynamic(p1); drawBallDynamic(p2); updateInfoDisplay(); }
+}
+
+function updateInfoDisplay() {
+  if (!p1 || !p2) return;
+  const currentModel = document.getElementById("modelSelect").value;
+  const v1 = Math.hypot(p1.vx, p1.vy); const v2 = Math.hypot(p2.vx, p2.vy);
+  const state = calculateSystemState();
+
+  infoBox.innerHTML = `
+    <div style="font-size:12px; font-weight:bold; border-bottom:1px solid #ccc; margin-bottom:5px;">ANALISIS LAB</div>
+    <div style="margin-bottom:4px; color:#2980b9;"><b>P1 (Biru):</b> v = <b>${v1.toFixed(2)}</b>, ω = <b>${(p1.omega || 0).toFixed(2)} rad/s</b></div>
+    <div style="margin-bottom:8px; color:#c0392b;"><b>P2 (Merah):</b> v = <b>${v2.toFixed(2)}</b>, ω = <b>${(p2.omega || 0).toFixed(2)} rad/s</b></div>
+    <div style="border-top:1px dashed #ccc; padding-top:4px;"><b>SISTEM:</b></div>
+    <div class="data-line"><span>E Kinetik Total:</span> <span style="font-weight:bold;">${state.E_Total.toFixed(1)} J</span></div>
+  `;
+}
+
+function loop() {
+  if(running) { 
+      frameCount++; 
+      updatePhysics(); 
+      recordData(); 
+      draw(); 
+      animationId = requestAnimationFrame(loop);
+  }
+}
+
+// --- PEREKAMAN DATA & EXPORT ---
+function recordData() {
+  if(!running || !p1 || !p2) return; 
+  const fps = parseFloat(document.getElementById("targetFPS").value) || 60;
+  const currentTime = frameCount / fps;
+
+  dataLog.push({
+    t: currentTime.toFixed(4),
+    x1: p1.x.toFixed(2), y1: p1.y.toFixed(2), theta1: p1.theta.toFixed(4), omega1: p1.omega.toFixed(4),
+    x2: p2.x.toFixed(2), y2: p2.y.toFixed(2), theta2: p2.theta.toFixed(4), omega2: p2.omega.toFixed(4)
+  });
+  updateChartData();
+}
+
+function downloadCSV() {
+  if (dataLog.length === 0) {
+    alert("Jalankan simulasi terlebih dahulu untuk mengambil data!"); return;
+  }
+  
+  // Menggunakan pemisah titik koma (;) agar langsung terbaca rapi di Excel Indonesia
+  let csvContent = "time;x1;y1;theta1;omega1;x2;y2;theta2;omega2\n";
+  dataLog.forEach(row => {
+    csvContent += `${row.t};${row.x1};${row.y1};${row.theta1};${row.omega1};${row.x2};${row.y2};${row.theta2};${row.omega2}\n`;
+  });
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.setAttribute("href", url);
+  link.setAttribute("download", "data_teori_tumbukan.csv");
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+// --- 6. SISTEM GRAFIK OTOMATIS (CHART.JS) ---
+let omegaChart;
+
+function initChart() {
+  if(typeof Chart === 'undefined') return; // Mencegah error jika internet lambat
+  
+  const ctxChart = document.getElementById('omegaChart').getContext('2d');
+  if (omegaChart) { omegaChart.destroy(); }
+
+  omegaChart = new Chart(ctxChart, {
+    type: 'line',
+    data: {
+      labels: [], 
+      datasets: [
+        { label: 'ω Bola Biru (rad/s)', borderColor: '#2980b9', data: [], borderWidth: 2, pointRadius: 0, tension: 0.1 },
+        { label: 'ω Bola Merah (rad/s)', borderColor: '#c0392b', data: [], borderWidth: 2, pointRadius: 0, tension: 0.1 }
+      ]
+    },
+    options: {
+      responsive: true,
+      animation: false, 
+      scales: {
+        x: { title: { display: true, text: 'Waktu (Detik)' } },
+        y: { title: { display: true, text: 'Kecepatan Sudut ω (rad/s)' } }
+      }
+    }
+  });
+}
+
+function updateChartData() {
+  if (!omegaChart || dataLog.length === 0) return;
+  
+  const latestData = dataLog[dataLog.length - 1];
+  
+  omegaChart.data.labels.push(latestData.t);
+  omegaChart.data.datasets[0].data.push(parseFloat(latestData.omega1));
+  omegaChart.data.datasets[1].data.push(parseFloat(latestData.omega2));
+  
+  // OPTIMASI: Hanya render grafik secara visual setiap 5 frame
+  // Ini mencegah browser lag dan membuat tombol Stop merespons secara instan
+  if (frameCount % 5 === 0) {
+    omegaChart.update();
+  }
+}
+
+// INIT
+window.onload = function() {
+    updateUI(); 
+    initChart();
+};
+
+</script>
+</body>
+</html>
